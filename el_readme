@@ -1,0 +1,282 @@
+# Gestion de contenedores con un arbol binario de búsqueda
+
+Proyecto final de Estructuras de Datos. Programa en C que registra los contenedores de una terminal marítima de Buenaventura en un árbol binario de búsqueda (ABB), ordenado por un ID único que el programa asigna al azar entre 1 y 100.
+
+## integrante
+
+-senen mosquera valverde
+
+## Archivos
+
+-Arbolito.c
+-Arbolito.h
+-Main.c
+-el_readme(no se si cuenta como archivo pero aca lo pongo porque esta las explicaciones)
+
+
+## ejecutar yy copilar
+
+cd C:\estructuraclases\proyect_finallly
+gcc -Wall -Wextra -std=c11 Main.c Arbolito.c -o proyecto.exe
+.\proyecto.exe
+
+## Datos de cada contenedor
+
+
+Estados: 
+1 Recibido
+2 En almacenamiento
+3 Listo para embarque
+4 Despachado
+
+## Funcionalidades
+
+- RF01  Registrar un contenedor 
+- RF02 Generar un ID único en el rango (automático al registrar) | 1 |
+- RF03 Buscar un contenedor por ID | 2 |
+- RF04 Actualizar el estado | 3 |
+- RF05 Recorridos preorden, inorden y postorden | 4, 5 y 6 |
+- RF06 Contar los contenedores | 7 |
+- RF07 Calcular el peso total | 8 |
+- RF08 Eliminar un contenedor | 9 |
+- RF09 Consultar un intervalo de IDs (cantidad y peso acumulado) | 10 |
+- RF10 Ver el contenedor anterior y el posterior a un ID | 11 |
+
+## Decisiones
+
+**Recorridos**
+
+- Preorden: muestra la estructura del árbol, porque visita primero la raíz y después sus hijos.
+- Inorden: genera el inventario ordenado por ID, porque en un ABB este recorrido entrega los IDs de menor a mayor.
+- Postorden: libera la memoria, porque un nodo solo se puede liberar cuando sus dos hijos ya fueron liberados.
+
+ID único: se da un número y se repite el sorteo mientras ya exista en el árbol. Si ya están los 100 IDs posibles, el programa lo avisa.
+
+Eliminación: si el nodo es hoja o tiene un hijo, se libera y el padre apunta al hijo. Si tiene dos hijos, se copia en él el menor ID del subárbol derecho y se elimina ese nodo.
+
+Memoria: cada nodo se crea con `malloc` y se libera con `free`, al eliminarlo o al salir del programa.
+
+Entradas: el programa rechaza letras, números fuera de rango, textos vacíos y pesos menores o iguales a cero, sin cerrarse.
+
+## Evidencias
+
+Capturas tomadas en el computador mio, pero no se como pero le tratare de enviar las capturas
+
+## codigos explicados
+
+- nodo arbolito.h
+
+typedef struct nodo
+{
+    int id;
+    float peso;
+    char puerto[TAM_PUERTO];
+    int estado;
+    struct nodo *izq;
+    struct nodo *der;
+} nodo;
+Cada contenedor es un nodo. Guarda sus cuatro datos y dos punteros: izq apunta a un contenedor con id menor y der a uno con id mayor.
+
+- crear contenedor
+
+nodo *nuevo = (nodo *)malloc(sizeof(nodo));
+
+if (nuevo == NULL)
+{
+    return NULL;
+}
+
+malloc que es donde es pide la memoria para un nodo, Si no hay memoria la devuelve  a null y el programa avisa en vez de caerse. Al final de la función se deja izqquierda y derecha en null, porque un nodo nuevo todavía no tiene descendencia(osea hijos para los menos sofisticados).
+
+- generar id 
+
+
+if (contar_contenedores(raiz) >= posibles)
+{
+    return 0;
+}
+
+do
+{
+    id = ID_MINIMO + rand() % posibles;
+} while (buscar(raiz, id) != NULL);
+
+primero se revisa que el arbol no este lleno. Luego sortea un numero entre 1 y 100 y repite el sorteo mientras se busca y encuentre que ese ID ya existe. asi no se repite.
+
+
+
+- insertar 
+
+
+if (raiz == NULL)
+{
+    return nuevo;
+}
+
+if (nuevo->id < raiz->id)
+{
+    raiz->izq = insertar(raiz->izq, nuevo);
+}
+else if (nuevo->id > raiz->id)
+{
+    raiz->der = insertar(raiz->der, nuevo);
+}
+
+return raiz;
+
+Si el arbolito esta vacio, el nodo nuevo queda ahi. Si no, baja por la izquierda cuando el id es menor y por la derecha cuando es mayor, hasta encontrar un lugar vacío.
+basicamente los desplaza a otro si esta vacio el nodo.
+
+
+- buscar
+
+
+if (raiz == NULL || raiz->id == id)
+{
+    return raiz;
+}
+
+if (id < raiz->id)
+{
+    return buscar(raiz->izq, id);
+}
+
+return buscar(raiz->der, id);
+
+aqui no hay mas explicacion que contar, busca si hay un id parecido en el almacen, si no pone un numero alazar por el sorteo de numero de 1 a 100, siempre y cuando no sea el numero del contenedor sea igual, sino, ya sabes, te lo dice el programa.
+
+- actualizar_estado
+
+
+nodo *contenedor = buscar(raiz, id);
+
+if (contenedor == NULL)
+{
+    return 0;
+}
+
+contenedor->estado = estado;
+return 1;
+
+como lo anterior, pero este mas que todo hace la accion, por ejemplo, busaca el contenedor, si existe le cambia al estado. lo devuelvo a uno, sin le queda 0
+
+- recorridos, preorden, inorden y postorden
+
+mostrar_contenedor(raiz);
+preorden(raiz->izq);
+preorden(raiz->der);
+
+inorden(raiz->izq);
+mostrar_contenedor(raiz);
+inorden(raiz->der);
+
+postorden(raiz->izq);
+postorden(raiz->der);
+mostrar_contenedor(raiz);
+
+
+son lo mismo, pero mas barato(Los tres hacen lo mismo y solo cambia en como se muestra el nodo)
+
+
+- contar_contenedores
+
+return 1 + contar_contenedores(raiz->izq) + contar_contenedores(raiz->der);
+
+- peso_total
+
+return raiz->peso + peso_total(raiz->izq) + peso_total(raiz->der);
+
+si el arbolito esta vacio se le devuelve 0, sino suma el nodo actual
+
+
+
+- eliminar 
+
+
+if (raiz->izq == NULL)
+{
+    hijo = raiz->der;
+    free(raiz);
+    return hijo;
+}
+
+if (raiz->der == NULL)
+{
+    hijo = raiz->izq;
+    free(raiz);
+    return hijo;
+
+}
+
+
+sucesor = raiz->der;
+while (sucesor->izq != NULL)
+{
+    sucesor = sucesor->izq;
+}
+
+raiz->id = sucesor->id;
+raiz->peso = sucesor->peso;
+strcpy(raiz->puerto, sucesor->puerto);
+raiz->estado = sucesor->estado;
+
+raiz->der = eliminar(raiz->der, sucesor->id);
+
+como su nombre lo muestra, para palabras sencillas, elimina el contenedor(no hay que malabariar tanto para explicarlo)
+
+
+- consultar_intervalo
+
+
+if (raiz->id > minimo)
+{
+    consultar_intervalo(raiz->izq, minimo, maximo, cantidad, peso);
+}
+
+if (raiz->id >= minimo && raiz->id <= maximo)
+{
+    mostrar_contenedor(raiz);
+    *cantidad = *cantidad + 1;
+    *peso = *peso + raiz->peso;
+}
+
+if (raiz->id < maximo)
+{
+    consultar_intervalo(raiz->der, minimo, maximo, cantidad, peso);
+}
+
+Es un recorrido inorden, asi que los contenedores salen ordenados. Solo baja por la izquierda
+
+- buscar_anterior, buscar_posterior
+
+
+if (raiz->id >= id)
+{
+    return buscar_anterior(raiz->izq, id);
+}
+
+candidato = buscar_anterior(raiz->der, id);
+if (candidato != NULL)
+{
+    return candidato;
+}
+
+return raiz;
+
+
+Busca el mayor id que sea menor. Si el nodo actual es mayor o igual, el anterior esta a la izquierda. Si es menor, puede ser el anterior, pero se revisa primero la derecha por si hay uno más cercano. buscar_posterior hace lo mismo al revés. Funciona aunque el id no exista, y si no hay anterior o posterior lo devuelve a null.
+
+- liberar_arbol
+
+
+liberar_arbol(raiz->izq);
+liberar_arbol(raiz->der);
+free(raiz);
+
+Es un recorrido postorden, primero se liberan los hijos y al final el padre.
+
+- leer_entero en la clase principal main.c
+
+La línea se lee con fgets y se convierte con strtol(parecen nombres que un niño se inventaria XD). Solo se acepta si es un numero completo sin letras sobrantes y esta dentro del rango. Si no, se muestra un mensaje que se las vuelva a pedir, sin cerrar el programa obviamente.
+
+
